@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Attendance Register</title>
+<style>
+body{ font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px;}
+h1{color: #222; }
+.stats { display: flex; gap: 12px; margin: 20px 0;}
+.stat-box { flex: 1; background: #f4f4f4; padding: 12px; border-radius: 8px; text-align: center; }
+form { display: flex; gap: 8px; margin-bottom: 16px; }
+input {flex: 1; padding: 8px; }
+button {padding: 8px 14px; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+td button { margin-right: 4px; }
+.stat-box strong { font-size: 24px; }
+h1 { margin-bottom: 4px; }
+
+</style>
+</head>
+<body>
+
+<h1>Student Attendance Register</h1>
+
+<div class="stats">
+   <div class="stat-box">Registered<br><strong id="statRegistered">0</strong></div>
+   <div class="stat-box">Present<br><strong id="statPresent">0</strong></div>
+   <div class="stat-box">Not Checked In<br><strong id="statNotCheckedIn">0</strong></div>
+</div>
+
+<form id="addForm">
+   <input type="text" id="nameInput" placeholder="Full Name" required>
+   <input type="text" id="numberInput" placeholder="Student Number" required>
+   <button type="submit">Add Attendee</button>
+</form>
+
+<input type="text" id="searchInput" placeholder="🔍 Search by name or number...">
+
+<table>
+  <thead>
+    <tr><th>Name</th><th>Student No.</th><th>Status</th><th>Actions</th></tr>
+  </thead>
+  <tbody id="attendeeTable">
+    <!-- rows will be added here by JavaScript -->
+  </tbody>
+</table>
+
+<script>
+// Load existing attendees from localStorage, or start empty
+let attendees = JSON.parse(localStorage.getItem('attendees')) || [];
+
+// Grab the elements we need
+const addForm = document.getElementById('addForm');
+const nameInput = document.getElementById('nameInput');
+const numberInput = document.getElementById('numberInput');
+const searchInput = document.getElementById('searchInput');
+
+// This function draws the attendee list on the screen (filtered by search)
+function renderAttendees() {
+  const tableBody = document.getElementById('attendeeTable');
+  tableBody.innerHTML = '';
+
+  const searchTerm = searchInput.value.toLowerCase().trim();
+
+  const filteredAttendees = attendees.filter(function(person) {
+    return person.name.toLowerCase().includes(searchTerm) ||
+           person.number.toLowerCase().includes(searchTerm);
+  });
+
+  filteredAttendees.forEach(function(person) {
+    const realIndex = attendees.indexOf(person);
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${person.name}</td>
+      <td>${person.number}</td>
+      <td>${person.present ? 'Present ✅' : 'Not Checked In'}</td>
+      <td>
+        <button onclick="checkIn(${realIndex})">Check In</button>
+        <button onclick="editAttendee(${realIndex})">Edit</button>
+        <button onclick="removeAttendee(${realIndex})">Remove</button>
+      </td>
+    `;
+    tableBody.appendChild(row);
+  });
+
+  updateStats();
+}
+
+
+// This function updates the 3 stat boxes (always based on FULL list)
+function updateStats() {
+  document.getElementById('statRegistered').textContent = attendees.length;
+  const presentCount = attendees.filter(function(p) { return p.present; }).length;
+  document.getElementById('statPresent').textContent = presentCount;
+  document.getElementById('statNotCheckedIn').textContent = attendees.length - presentCount;
+}
+
+// This runs when the form is submitted (Add Attendee button clicked)
+addForm.addEventListener('submit', function(event) {
+  event.preventDefault();
+
+  const newPerson = {
+    name: nameInput.value.trim(),
+    number: numberInput.value.trim(),
+    present: false
+  };
+
+  const isDuplicate = attendees.some(function(person) {
+    return person.number === newPerson.number;
+  });
+
+  if (isDuplicate) {
+    alert('This student number is already registered!');
+    return;
+  }
+
+  attendees.push(newPerson);
+  localStorage.setItem('attendees', JSON.stringify(attendees));
+
+  nameInput.value = '';
+  numberInput.value = '';
+
+  renderAttendees();
+});
+
+
+
+// This function marks someone as present when "Check In" is clicked
+function checkIn(index) {
+  attendees[index].present = true;
+  localStorage.setItem('attendees', JSON.stringify(attendees));
+  renderAttendees();
+}
+function editAttendee(index) {
+  const person = attendees[index];
+  const newName = prompt('Edit name:', person.name);
+  if (newName === null) return;
+
+  const newNumber = prompt('Edit student number:', person.number);
+  if (newNumber === null) return;
+
+  attendees[index].name = newName.trim();
+  attendees[index].number = newNumber.trim();
+  localStorage.setItem('attendees', JSON.stringify(attendees));
+  renderAttendees();
+}
+
+function removeAttendee(index) {
+  const confirmDelete = confirm('Remove ' + attendees[index].name + '?');
+  if (!confirmDelete) return;
+
+  attendees.splice(index, 1);
+  localStorage.setItem('attendees', JSON.stringify(attendees));
+  renderAttendees();
+}
+// Live search as you type
+searchInput.addEventListener('input', renderAttendees);
+
+// Draw the list when the page first loads
+renderAttendees();
+</script>
+
+</body>
+</html>
