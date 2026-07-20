@@ -34,6 +34,7 @@ h1 { margin-bottom: 4px; }
    <input type="text" id="numberInput" placeholder="Student Number" required>
    <button type="submit">Add Attendee</button>
 </form>
+<p id="successMsg" style="color:green; height:20px;"></p>
 
 <input type="text" id="searchInput" placeholder="🔍 Search by name or number...">
 
@@ -122,6 +123,11 @@ addForm.addEventListener('submit', function(event) {
   numberInput.value = '';
 
   renderAttendees();
+  nameInput.focus();
+  document.getElementById('successMsg').textContent = '✅ Attendee added!';
+  setTimeout(function() {
+    document.getElementById('successMsg').textContent = '';
+  }, 1500);
 });
 
 
